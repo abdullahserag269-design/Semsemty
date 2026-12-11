@@ -1,0 +1,988 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ee2b52">
+<title>hearts</title>
+<style>
+    html, body { margin: 0; padding: 0; height: 100%; background: #ee2b52; }
+    body { overflow: hidden; -webkit-text-size-adjust: 100%; }
+
+    .stage {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        display: block;
+        width: 100%;
+        height: 100vh;
+        height: 100dvh;
+        min-height: 520px;
+        box-sizing: border-box;
+        background:
+            radial-gradient(95% 55% at 16% -6%, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0) 58%),
+            radial-gradient(90% 60% at 92% 104%, rgba(140, 8, 42, 0.34) 0%, rgba(140, 8, 42, 0) 60%),
+            linear-gradient(168deg, #ff8fa8 0%, #ff5c7d 32%, #ee2b52 66%, #c11440 100%);
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: none;
+        cursor: pointer;
+    }
+
+    #hearts { position: absolute; inset: 0; display: block; z-index: 1; pointer-events: none; }
+
+    /* 12/12 mark: vertical, top of page */
+    .mark { position: absolute; left: 0; right: 0; z-index: 3; text-align: center; pointer-events: none; }
+    .mark .run { direction: ltr; unicode-bidi: isolate; display: inline-block; }
+    .v3 { top: 104px; }
+    .v3 .n { display: block; font: 300 42px "Didot", "Times New Roman", serif; color: rgba(255,255,255,0.96); letter-spacing: 0.06em; }
+    .v3 .mark-heart { display: block; font: 400 19px "Helvetica Neue", Arial, sans-serif; color: rgba(255,255,255,0.7); margin: 10px 0 9px; }
+    .v3 .sig { display: block; margin-top: 20px; font: 500 11px "Helvetica Neue", Arial, sans-serif; color: rgba(255,255,255,0.8); letter-spacing: 0.16em; }
+
+    /* question screen */
+    #ask, #ask2, #msg {
+        position: absolute; inset: 0; z-index: 4;
+        display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+        gap: 16px; padding: 300px 22px 0; box-sizing: border-box;
+        pointer-events: none;
+        transition: opacity 0.55s ease, transform 0.55s ease;
+    }
+    #ask2, #msg { z-index: 5; opacity: 0; transform: translateY(10px); }
+    #ask .intro {
+        margin: 0 0 -8px;
+        direction: rtl; unicode-bidi: isolate; text-align: center;
+        font: 400 26px "SF Arabic", "Geeza Pro", "Noto Naskh Arabic", "Noto Sans Arabic", "Segoe UI", system-ui, sans-serif;
+        color: rgba(255, 255, 255, 0.97);
+        line-height: 1.45;
+        text-shadow: 0 2px 20px rgba(150, 10, 45, 0.3);
+        max-width: 340px;
+    }
+    #ask .q, #ask2 .q, #msg .q {
+        margin: 0 0 10px;
+        direction: rtl; unicode-bidi: isolate; text-align: center;
+        font: 400 26px "SF Arabic", "Geeza Pro", "Noto Naskh Arabic", "Noto Sans Arabic", "Segoe UI", system-ui, sans-serif;
+        color: rgba(255, 255, 255, 0.97);
+        line-height: 1.55;
+        text-shadow: 0 2px 20px rgba(150, 10, 45, 0.3);
+        max-width: 300px;
+    }
+    .btn {
+        pointer-events: auto;
+        -webkit-appearance: none; appearance: none;
+        display: inline-block; box-sizing: border-box;
+        direction: rtl; unicode-bidi: isolate;
+        font: 500 15px "SF Arabic", "Geeza Pro", "Noto Naskh Arabic", "Noto Sans Arabic", "Segoe UI", system-ui, sans-serif;
+        color: rgba(255, 255, 255, 0.97);
+        padding: 13px 30px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.36);
+        background: rgba(255, 255, 255, 0.2);
+        -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px);
+        box-shadow: 0 8px 24px rgba(150, 10, 45, 0.18);
+        cursor: pointer;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+        transition: transform 0.16s ease, background 0.2s ease, opacity 0.4s ease;
+    }
+    .btn:active { transform: scale(0.96); background: rgba(255, 255, 255, 0.28); }
+    .btn.yes { min-width: 178px; }
+    .btn.no {
+        min-width: 150px;
+        background: rgba(255, 255, 255, 0.11);
+        border-color: rgba(255, 255, 255, 0.26);
+    }
+    /* once it starts dodging it leaves the column and moves by transform */
+    .slot { display: none; flex: 0 0 auto; }
+    .btn.no.loose {
+        position: absolute; left: 0; top: 0; z-index: 6;
+        transition: transform 0.24s cubic-bezier(0.22, 0.9, 0.3, 1), background 0.2s ease;
+        will-change: transform;
+    }
+
+    /* question screens */
+    #qs {
+        position: absolute; inset: 0; z-index: 5;
+        display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+        gap: 16px; padding: 300px 22px 0; box-sizing: border-box;
+        pointer-events: none;
+        opacity: 0; transform: translateY(10px);
+        transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+    #qs .q2 {
+        margin: 0 0 6px;
+        direction: rtl; unicode-bidi: isolate; text-align: center;
+        font: 400 26px "SF Arabic", "Geeza Pro", "Noto Naskh Arabic", "Noto Sans Arabic", "Segoe UI", system-ui, sans-serif;
+        color: rgba(255, 255, 255, 0.97);
+        line-height: 1.45;
+        text-shadow: 0 2px 20px rgba(150, 10, 45, 0.3);
+        max-width: 340px;
+    }
+    #qsInput {
+        pointer-events: auto;
+        -webkit-appearance: none; appearance: none;
+        box-sizing: border-box;
+        width: 250px;
+        direction: rtl; unicode-bidi: isolate; text-align: center;
+        font: 400 22px "SF Arabic", "Geeza Pro", "Noto Naskh Arabic", "Noto Sans Arabic", "Segoe UI", system-ui, sans-serif;
+        color: rgba(255, 255, 255, 0.98);
+        padding: 13px 18px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.5);
+        background: rgba(255, 255, 255, 0.14);
+        -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px);
+        outline: none;
+        touch-action: manipulation;
+        caret-color: #fff;
+    }
+    #qsInput::placeholder { color: rgba(255, 255, 255, 0.5); }
+    #qsInput:focus { border-color: rgba(255, 255, 255, 0.75); background: rgba(255, 255, 255, 0.2); }
+    #qs.shake { animation: shakeX 0.42s ease; }
+    @keyframes shakeX {
+        0%, 100% { transform: translateX(0); }
+        20% { transform: translateX(-9px); }
+        45% { transform: translateX(8px); }
+        70% { transform: translateX(-4px); }
+    }
+    #qs .hint {
+        margin: 2px 0 0;
+        direction: rtl; unicode-bidi: isolate; text-align: center;
+        font: 400 15px "SF Arabic", "Geeza Pro", "Noto Naskh Arabic", "Noto Sans Arabic", "Segoe UI", system-ui, sans-serif;
+        color: rgba(255, 255, 255, 0.78);
+        min-height: 22px;
+        opacity: 0; transition: opacity 0.35s ease;
+    }
+    #qs .hint.show { opacity: 1; }
+    #qs.swap .q2, #qs.swap #qsInput { opacity: 0; transform: translateY(-6px); }
+    #qs .q2, #qs #qsInput { transition: opacity 0.35s ease, transform 0.35s ease; }
+
+    /* the letter */
+    #letter {
+        position: absolute; inset: 0; z-index: 6;
+        overflow-y: auto; overflow-x: hidden;
+        -webkit-overflow-scrolling: touch;
+        touch-action: pan-y;
+        opacity: 0;
+        transition: opacity 1.1s ease;
+        padding: 76px 26px 120px;
+        box-sizing: border-box;
+        pointer-events: none;
+    }
+    #letter .inner {
+        max-width: 340px; margin: 0 auto;
+        display: flex; flex-direction: column;
+        gap: 22px;
+    }
+    #letter p {
+        margin: 0;
+        direction: rtl; unicode-bidi: isolate;
+        font: 400 17px "SF Arabic", "Geeza Pro", "Noto Naskh Arabic", "Noto Sans Arabic", "Segoe UI", system-ui, sans-serif;
+        color: rgba(255, 255, 255, 0.96);
+        line-height: 1.95;
+        text-align: right;
+        text-shadow: 0 2px 18px rgba(140, 8, 40, 0.35);
+    }
+    #letter p.open {
+        text-align: center;
+        font-size: 20px;
+        color: rgba(255, 255, 255, 1);
+    }
+    #letter p.close {
+        text-align: center;
+        font-size: 22px;
+        line-height: 1.7;
+        margin-top: 6px;
+        color: #fff;
+    }
+    .stage[data-screen="letter"] .mark { opacity: 0; }
+    .mark { transition: opacity 0.8s ease; }
+    .stage[data-screen="ask"] #ask { opacity: 1; transform: none; }
+    .stage[data-screen="ask2"] #ask,
+    .stage[data-screen="qs"] #ask,
+    .stage[data-screen="msg"] #ask,
+    .stage[data-screen="done"] #ask,
+    .stage[data-screen="letter"] #ask { opacity: 0; transform: translateY(-10px); }
+    .stage[data-screen="ask2"] #ask2,
+    .stage[data-screen="msg"] #ask2 { opacity: 1; transform: none; }
+    .stage[data-screen="msg"] #ask2 { opacity: 0; transform: translateY(-10px); }
+    .stage[data-screen="msg"] #msg { opacity: 1; transform: none; }
+    .stage[data-screen="qs"] #qs { opacity: 1; transform: translateY(0); }
+    .stage[data-screen="done"] #qs { opacity: 0; transform: translateY(-10px); }
+    .stage[data-screen="done"] #ask2,
+    .stage[data-screen="letter"] #ask2,
+    .stage[data-screen="done"] #msg,
+    .stage[data-screen="letter"] #msg { opacity: 0; transform: translateY(-10px); }
+    .stage[data-screen="letter"] #letter { opacity: 1; pointer-events: auto; }
+    .stage[data-screen="ask2"] #ask .btn,
+    .stage[data-screen="qs"] #ask .btn,
+    .stage[data-screen="done"] #ask .btn,
+    .stage[data-screen="ask"] #ask2 .btn,
+    .stage[data-screen="qs"] #ask2 .btn,
+    .stage[data-screen="msg"] #ask2 .btn,
+    .stage[data-screen="done"] #ask2 .btn { pointer-events: none; }
+    .stage[data-screen="ask"] #msg .btn,
+    .stage[data-screen="qs"] #msg .btn,
+    .stage[data-screen="ask2"] #msg .btn,
+    .stage[data-screen="done"] #msg .btn,
+    .stage[data-screen="letter"] #msg .btn { pointer-events: none; }
+    .stage[data-screen="ask"] #qsInput,
+    .stage[data-screen="ask2"] #qsInput,
+    .stage[data-screen="msg"] #qsInput,
+    .stage[data-screen="done"] #qsInput,
+    .stage[data-screen="letter"] #qsInput { pointer-events: none; }
+</style>
+</head>
+<body>
+<div class="stage" id="stage" data-screen="ask">
+    <canvas id="hearts" aria-hidden="true"></canvas>
+
+    <div class="mark v3">
+        <div class="run n">12</div>
+        <div class="mark-heart">&#9829;</div>
+        <div class="run n">12</div>
+        <div class="run sig">12:12</div>
+    </div>
+
+    <div id="ask">
+        <p class="intro">هنجاوب على شوية أسئلة</p>
+        <p class="q">جاهزة يا سمسمتي؟</p>
+        <button class="btn yes" id="yes" type="button">جاهزة يا حبيبي</button>
+        <button class="btn no" id="no" type="button">لا مش عايزة</button>
+        <div class="slot" id="noSlot" aria-hidden="true"></div>
+    </div>
+
+    <div id="ask2" aria-hidden="true">
+        <p class="q">مين فينا بيحب التاني أكتر؟</p>
+        <button class="btn yes" id="yes2" type="button">انت بتحبني أكتر</button>
+        <button class="btn no" id="no2" type="button">انا بحبك أكتر</button>
+        <div class="slot" id="slot2" aria-hidden="true"></div>
+    </div>
+
+    <div id="msg" aria-hidden="true">
+        <p class="q">الرسالة اللي جاية دي من قلبي بجد يا سمسمتي</p>
+        <button class="btn yes" id="msgBtn" type="button">بحبك 💗</button>
+    </div>
+
+    <div id="qs" aria-hidden="true">
+        <p class="q2" id="qsText"></p>
+        <input id="qsInput" type="text" dir="rtl" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="اكتبيه هنا">
+        <p class="hint" id="qsHint">لأ مش ده، جرب تاني</p>
+    </div>
+
+    <div id="letter" aria-hidden="true">
+        <div class="inner">
+            <p class="lp open">مش عارف ابدا منين بجد🥹</p>
+            <p class="lp">دخلتي حياتي خليتي فيها روح و خليتي بقى ليا حياة بقى ليا حاجة اصحى كل يوم عشانها 🥹❤️</p>
+            <p class="lp">بقيت لما اتخنق اجري عليكي لما افرح اجري عليكي بقيتيلي دنيتي و حياتي كلها 🥹💗</p>
+            <p class="lp">بقيت لما اسمع ضحكتك انسى الدنيا كلها لما بشوف عنيكي بدخل في عالم لوحد بجد بتبقى احلى لحظة في الدنيا لما ابقى قاعد جنبك و عيني في عينك و اسرح فيها 🥹❤️‍🩹</p>
+            <p class="lp">اللحظة الي حضنتك فيها بالجنب و انتي لفيتي ايدك عليا كنت حاسس ان قلبي هيطع من مكانه 🥹💗💗</p>
+            <p class="lp">اول مرة قولتلك بحبك اول مرة نزلنا سوا اول مرة مسكت ايدك اول مرة كلمتك كول اول مرة كلمتك فيديو اول مرة جيتي فيها عند بيتي اول مرة ناكل سوا اول مرة اقعد جنبك كل ده لحظات محفورة في قلبي و غيرها كتير 🥹❤️❤️</p>
+            <p class="lp">ضحكتك ابتسامتك صوتك فرحتك حماسك كل ده حجات كل ما اشوفها او اسمعها بحس اني معايا الدنيا بالي فيها🥹❤️</p>
+            <p class="lp">نظراتك الي عاملة زي الاسهم عارفة طريقها ل قلبي بوستك الي بتبعتيهالي كل فيديو كل ده حجات بتخليني اكمل في الدنيا و انا حاسس اني عايش 🥹❤️‍🩹</p>
+            <p class="lp">ربنا يخليكي ليا و ما يحرمني منك ابدا و يجمعني بيكي على خير و تفضل مع بعض عمرنا كله 💗💗💗</p>
+            <p class="lp">انتي ليا ماما و صحبتي و اختي و حبيبتي و مراتي و الحضن الدافي الي بظهر ضعفي قدامه و انا مطمن 🥹❤️‍🩹</p>
+            <p class="lp close">بحبك اوي يا مامي ❤️❤️</p>
+        </div>
+    </div>
+</div>
+<script>
+(function () {
+    var BURST_PALETTE = ['#ffffff', '#ffe6ec', '#ffc2ce', '#fff5f7', '#ffb3c1'];
+    var BIG_COLORS = ['#ffffff', '#ffe1e8', '#8c0a2a'];
+    var WORD = 'love you';
+    // Each hold picks one of these at random: family, weight, fill, outline, glow and tracking.
+    // Only the phone's own fonts, so the file stays self-contained with no web fonts.
+    var WORD_TREATMENTS = [
+        { font: '500 %px "Avenir Next", "Helvetica Neue", "Segoe UI", Roboto, sans-serif', fill: 'solid', stroke: 0, glow: 0.45, blur: 9, spacing: 0, skew: 0 },
+        { font: '600 %px "Futura", "Avenir Next", "Helvetica Neue", sans-serif', fill: 'none', stroke: 0.055, glow: 0.32, blur: 8, spacing: 0, skew: 0 },
+        { font: '700 %px "Gill Sans", "Trebuchet MS", "Helvetica Neue", sans-serif', fill: 'gradient', stroke: 0, glow: 0.35, blur: 12, spacing: 0, skew: 0 },
+        { font: '900 %px "Helvetica Neue", "Arial Black", Arial, Roboto, sans-serif', fill: 'solid', stroke: 0, glow: 0, blur: 0, spacing: 0, skew: 0 },
+        { font: '300 %px "Snell Roundhand", "Savoye LET", "Segoe Script", "Coming Soon", cursive', fill: 'solid', stroke: 0, glow: 0.5, blur: 10, spacing: 0, skew: 0 },
+        { font: '500 %px "Avenir Next", "Helvetica Neue", Roboto, sans-serif', fill: 'solid', stroke: 0, glow: 0.3, blur: 8, spacing: 0.12, caps: true, skew: 0 },
+        { font: 'italic 500 %px "Baskerville", "Hoefler Text", Georgia, "Noto Serif", serif', fill: 'tint', stroke: 0, glow: 0.2, blur: 7, spacing: 0, skew: 0 },
+        { font: '700 %px "American Typewriter", "Rockwell", "Courier New", monospace', fill: 'tint', stroke: 0.06, glow: 0.34, blur: 10, spacing: 0, skew: 0 },
+        { font: '400 %px "Optima", "Palatino Linotype", Palatino, serif', fill: 'solid', stroke: 0, glow: 0.85, blur: 26, spacing: 0, skew: 0 },
+        { font: '800 %px "Trebuchet MS", "Helvetica Neue", Arial, sans-serif', fill: 'gradient', stroke: 0, glow: 0.25, blur: 9, spacing: 0, skew: -0.12 },
+        { font: '300 %px "Gill Sans", "Optima", "Helvetica Neue", sans-serif', fill: 'solid', stroke: 0, glow: 0.5, blur: 12, spacing: 0.07, skew: 0 },
+        { font: '500 %px "Bradley Hand", "Marker Felt", "Chalkboard SE", "Segoe Print", cursive', fill: 'solid', stroke: 0, glow: 0.35, blur: 8, spacing: 0, skew: 0 },
+        { font: '700 %px "Courier New", "Roboto Mono", monospace', fill: 'none', stroke: 0.07, glow: 0.45, blur: 14, spacing: 0, skew: 0 },
+        { font: '400 %px "Didot", "Times New Roman", "Noto Serif", serif', fill: 'gradient', stroke: 0, glow: 0.15, blur: 6, spacing: 0.03, skew: 0 }
+    ];
+    // kept deliberately small and tightly ranged: the word is a side note, never the headline
+    var WORD_SIZES = [13, 14, 15, 16, 17, 18];
+
+    var stage = document.getElementById('stage');
+    var canvas = document.getElementById('hearts');
+    var ctx = canvas.getContext('2d');
+
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var width = 0, height = 0, dpr = 1;
+    var big = [], bursts = [], emitters = [];
+    var sprites = {};
+    var press = null;
+    var word = { x: 0, y: 0, alpha: 0, target: 0, style: null };
+    var raf = 0, last = 0, clock = 0;
+
+    function rand(a, b) { return a + Math.random() * (b - a); }
+    function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
+
+    function drawHeart(c, x, y, size, rot, color, alpha) {
+        if (alpha <= 0.004) return;
+        var s = size;
+        c.save();
+        c.globalAlpha = Math.min(1, alpha);
+        c.translate(x, y);
+        c.rotate(rot);
+        c.beginPath();
+        c.moveTo(0, s * 0.34);
+        c.bezierCurveTo(-s * 0.64, -s * 0.08, -s * 0.42, -s * 0.66, 0, -s * 0.24);
+        c.bezierCurveTo(s * 0.42, -s * 0.66, s * 0.64, -s * 0.08, 0, s * 0.34);
+        c.closePath();
+        c.fillStyle = color;
+        c.fill();
+        c.restore();
+    }
+
+    // A heart drawn as a few stacked copies, so its edge stays soft without a blur filter.
+    function makeSprite(size, color, alpha) {
+        var w = Math.ceil(size * 1.7), h = Math.ceil(size * 1.7);
+        var layer = document.createElement('canvas');
+        layer.width = w;
+        layer.height = h;
+        var sctx = layer.getContext('2d');
+        for (var i = 0; i < 5; i++) {
+            drawHeart(sctx, w / 2, h / 2, size * (1 + i * 0.06), 0, color, alpha * (i === 0 ? 0.6 : 0.1));
+        }
+        return { canvas: layer, w: w, h: h };
+    }
+
+    function softHeart(size, color) {
+        var bucket = Math.max(8, Math.round(size / 2) * 2);
+        var key = bucket + '|' + color;
+        if (!sprites[key]) sprites[key] = makeSprite(bucket, color, 1);
+        return sprites[key];
+    }
+
+    function buildBig() {
+        big = [];
+        var cols = Math.max(2, Math.round(width / 190));
+        var rows = Math.max(3, Math.round(height / 210));
+        var cellW = width / cols;
+        var cellH = height / rows;
+        var spread = cellW * 0.22;
+
+        function add(x, y, minSize, maxSize) {
+            var size = rand(minSize, maxSize);
+            var color = pick(BIG_COLORS);
+            var alpha = color === '#8c0a2a' ? rand(0.07, 0.13) : rand(0.06, 0.11);
+            big.push({
+                x: x,
+                y: y,
+                baseX: x,
+                spread: spread,
+                vy: rand(14, 32) * (reduce ? 0.35 : 1),
+                rot: rand(-0.5, 0.5),
+                spin: rand(-0.05, 0.05),
+                sprite: makeSprite(size, color, alpha)
+            });
+        }
+
+        for (var c = 0; c < cols; c++) {
+            for (var r = 0; r < rows; r++) {
+                add(
+                    (c + 0.5) * cellW + rand(-0.22, 0.22) * cellW,
+                    (r + 0.5) * cellH + rand(-0.25, 0.25) * cellH,
+                    Math.min(cellW * 0.95, 150),
+                    Math.min(cellW * 1.6, 300)
+                );
+            }
+        }
+
+        var extras = Math.max(2, Math.round((cols * rows) / 3));
+        for (var i = 0; i < extras; i++) {
+            add(rand(0, width), rand(0, height), 70, 140);
+        }
+    }
+
+    function emitOne(at) {
+        var angle = rand(-Math.PI * 0.84, -Math.PI * 0.16);
+        var speed = rand(85, 170) * (reduce ? 0.6 : 1);
+        bursts.push({
+            x: at.x + rand(-12, 12),
+            y: at.y + rand(-12, 12),
+            vx: Math.cos(angle) * speed * rand(0.45, 1),
+            vy: Math.sin(angle) * speed,
+            size: rand(16, 34),
+            rot: rand(-0.25, 0.25),
+            spin: rand(-0.9, 0.9),
+            alpha: rand(0.75, 1),
+            life: 0,
+            ttl: rand(1.4, 2.2),
+            color: pick(BURST_PALETTE),
+            sway: rand(6, 18),
+            phase: rand(0, Math.PI * 2)
+        });
+        if (bursts.length > 340) bursts.splice(0, bursts.length - 340);
+    }
+
+    function resize() {
+        var rect = stage.getBoundingClientRect();
+        width = Math.max(1, Math.round(rect.width));
+        height = Math.max(1, Math.round(rect.height));
+        dpr = Math.min(2, window.devicePixelRatio || 1);
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+        canvas.style.width = width + 'px';
+        canvas.style.height = height + 'px';
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        buildBig();
+    }
+
+    var lastFont = -1, lastSize = -1;
+
+    function pickIndex(list, avoid) {
+        var i = Math.floor(Math.random() * list.length);
+        if (list.length > 1 && i === avoid) i = (i + 1 + Math.floor(Math.random() * (list.length - 1))) % list.length;
+        return i;
+    }
+
+    function pickWordStyle() {
+        lastFont = pickIndex(WORD_TREATMENTS, lastFont);
+        lastSize = pickIndex(WORD_SIZES, lastSize);
+        var size = WORD_SIZES[lastSize];
+        return {
+            t: WORD_TREATMENTS[lastFont],
+            font: WORD_TREATMENTS[lastFont].font.replace('%', size),
+            size: size,
+            // always visibly tilted, either way, at a different angle each time
+            rot: rand(0.10, 0.34) * (Math.random() < 0.5 ? -1 : 1),
+            lift: size * 1.2 + 14,
+            width: 0
+        };
+    }
+
+    function wordText(st) { return st.t.caps ? WORD.toUpperCase() : WORD; }
+
+    function wordWidth(st) {
+        var text = wordText(st);
+        var spacing = st.t.spacing ? st.size * st.t.spacing : 0;
+        ctx.save();
+        ctx.font = st.font;
+        var w, i;
+        if (spacing) {
+            var total = 0;
+            for (i = 0; i < text.length; i++) total += ctx.measureText(text[i]).width;
+            w = total + spacing * (text.length - 1);
+        } else {
+            w = ctx.measureText(text).width;
+        }
+        ctx.restore();
+        return w;
+    }
+
+    // Called the moment a still hold earns the word: a fresh treatment, size and tilt every time,
+    // placed where the finger is now and nudged inwards so the line never runs off the edge.
+    function showWord() {
+        if (!press) return;
+        var st = pickWordStyle();
+        var w = wordWidth(st);
+        // hard ceiling on the line's width, so no variant (spaced caps, heavy bold) can fill the screen
+        var maxW = Math.min(width * 0.42, 165);
+        var guard = 0;
+        while (w > maxW && guard++ < 8) {
+            st.size = Math.max(11, Math.floor(st.size * 0.88));
+            st.font = st.font.replace(/[\d.]+px/, st.size + 'px');
+            st.lift = st.size * 1.2 + 14;
+            w = wordWidth(st);
+        }
+        st.width = w;
+        word.style = st;
+        var pad = w / 2 + st.size * 0.5 + 12;
+        word.x = Math.max(pad, Math.min(width - pad, press.x));
+        word.y = Math.max(st.lift + st.size * 0.6 + 10, Math.min(height - 10, press.y));
+        if (press.emitter) press.emitter.expires = Math.min(press.emitter.expires, clock);
+        // let any flurry hearts still crossing the word fade out quickly so the line stays clean
+        var cx = word.x, cy = word.y - st.lift;
+        for (var i = 0; i < bursts.length; i++) {
+            var b = bursts[i];
+            if (Math.abs(b.x - cx) < 130 && Math.abs(b.y - cy) < 80) b.ttl = Math.min(b.ttl, b.life + 0.16);
+        }
+    }
+
+    function drawWord() {
+        var st = word.style;
+        if (word.alpha <= 0.01 || !st) return;
+        var t = st.t;
+        var text = wordText(st);
+        var half = st.width / 2;
+        var spacing = t.spacing ? st.size * t.spacing : 0;
+        var lineWidth = t.stroke ? Math.max(1.1, st.size * t.stroke) : 0;
+        var fill = null;
+        if (t.fill === 'solid') fill = 'rgba(255, 255, 255, 0.97)';
+        else if (t.fill === 'tint') fill = 'rgba(255, 236, 243, 0.96)';
+        else if (t.fill === 'gradient') {
+            fill = ctx.createLinearGradient(-half, -st.size * 0.55, half, st.size * 0.55);
+            fill.addColorStop(0, 'rgba(255, 255, 255, 1)');
+            fill.addColorStop(0.48, 'rgba(255, 204, 221, 0.98)');
+            fill.addColorStop(1, 'rgba(255, 255, 255, 1)');
+        }
+
+        function glyph(mode, str, x) {
+            if (mode === 'fill') {
+                ctx.fillStyle = fill;
+                ctx.fillText(str, x, 0);
+            } else {
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
+                ctx.lineWidth = lineWidth;
+                ctx.strokeText(str, x, 0);
+            }
+        }
+
+        function paint(mode) {
+            if (mode === 'fill' && !fill) return;
+            var i;
+            if (spacing) {
+                var widths = [], total = 0, x;
+                for (i = 0; i < text.length; i++) { widths.push(ctx.measureText(text[i]).width); total += widths[i]; }
+                total += spacing * (text.length - 1);
+                x = -total / 2;
+                for (i = 0; i < text.length; i++) {
+                    glyph(mode, text[i], x + widths[i] / 2);
+                    x += widths[i] + spacing;
+                }
+            } else {
+                glyph(mode, text, 0);
+            }
+        }
+
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, word.alpha);
+        ctx.translate(word.x, word.y - st.lift);
+        ctx.rotate(st.rot);
+        if (t.skew) ctx.transform(1, 0, t.skew, 1, 0, 0);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = st.font;
+        ctx.lineJoin = 'round';
+        if (t.glow) {
+            ctx.shadowColor = 'rgba(255, 255, 255, ' + t.glow + ')';
+            ctx.shadowBlur = t.blur;
+        }
+        paint('fill');
+        ctx.shadowBlur = 0;
+        paint('fill');
+        paint('stroke');
+        ctx.restore();
+    }
+
+    function step(dt) {
+        ctx.clearRect(0, 0, width, height);
+        var i, h, em, b;
+        // the held word comes up whenever the finger rests still, even right after a drag,
+        // and fades out on release or as soon as the finger moves again
+        var wordTarget = press && clock - press.lastMove > 0.28 ? 1 : 0;
+        if (wordTarget === 1 && word.target !== 1) showWord();
+
+        for (i = 0; i < big.length; i++) {
+            h = big[i];
+            h.y += h.vy * dt;
+            h.rot += h.spin * dt;
+            if (h.y - h.sprite.h / 2 > height) {
+                h.y = -h.sprite.h / 2 - rand(0, 160);
+                h.x = h.baseX + rand(-h.spread, h.spread);
+            }
+            ctx.save();
+            ctx.translate(h.x, h.y);
+            ctx.rotate(h.rot);
+            ctx.drawImage(h.sprite.canvas, -h.sprite.w / 2, -h.sprite.h / 2, h.sprite.w, h.sprite.h);
+            ctx.restore();
+        }
+
+        for (i = emitters.length - 1; i >= 0; i--) {
+            em = emitters[i];
+            if (wordTarget === 1 && press && em === press.emitter) em.expires = clock;
+            if (clock >= em.expires) { emitters.splice(i, 1); continue; }
+            while (clock >= em.nextAt && clock < em.expires) {
+                emitOne(em);
+                emitOne(em);
+                emitOne(em);
+                em.nextAt += rand(70, 110) / 1000;
+            }
+        }
+
+        var damp = Math.pow(0.5, dt);
+        for (i = bursts.length - 1; i >= 0; i--) {
+            b = bursts[i];
+            b.life += dt;
+            if (b.life >= b.ttl) { bursts.splice(i, 1); continue; }
+            var p = b.life / b.ttl;
+            b.vy += 55 * dt;
+            b.vx *= damp;
+            b.x += (b.vx + Math.sin(b.phase + p * 3.2) * b.sway) * dt;
+            b.y += b.vy * dt;
+            b.rot += b.spin * dt;
+            var fadeIn = Math.min(1, p / 0.12);
+            var fadeOut = Math.min(1, (1 - p) / 0.45);
+            var sprite = softHeart(b.size, b.color);
+            var scale = 0.85 + 0.3 * p;
+            ctx.save();
+            ctx.globalAlpha = b.alpha * fadeIn * fadeOut;
+            ctx.translate(b.x, b.y);
+            ctx.rotate(b.rot);
+            ctx.drawImage(sprite.canvas, (-sprite.w * scale) / 2, (-sprite.h * scale) / 2, sprite.w * scale, sprite.h * scale);
+            ctx.restore();
+        }
+
+        if (wordTarget !== word.target) word.target = wordTarget;
+        var rate = word.target ? 1 / 0.16 : 1 / 0.4;
+        if (word.alpha < word.target) word.alpha = Math.min(word.target, word.alpha + rate * dt);
+        else if (word.alpha > word.target) word.alpha = Math.max(word.target, word.alpha - rate * dt);
+        drawWord();
+    }
+
+    function frame(now) {
+        if (!last) last = now;
+        var dt = Math.min(0.05, (now - last) / 1000);
+        last = now;
+        clock += dt;
+        step(dt);
+        raf = window.requestAnimationFrame(frame);
+    }
+
+    function point(event) {
+        var rect = stage.getBoundingClientRect();
+        return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+    }
+
+    stage.addEventListener('pointerdown', function (event) {
+        var pt = point(event);
+        var em = { x: pt.x, y: pt.y, nextAt: clock, expires: clock + 2.6, pointerId: event.pointerId };
+        emitters.push(em);
+        if (emitters.length > 6) emitters.shift();
+        emitOne(pt);
+        emitOne(pt);
+        em.nextAt = clock + 0.09;
+        press = { id: event.pointerId, sx: pt.x, sy: pt.y, x: pt.x, y: pt.y, t0: clock, lastMove: clock, moved: false, emitter: em, lastTrail: 0 };
+        word.target = 0;
+    }, { passive: true });
+
+    window.addEventListener('pointermove', function (event) {
+        if (!press || event.pointerId !== press.id) return;
+        var pt = point(event);
+        var mx = pt.x - press.x;
+        var my = pt.y - press.y;
+        if (mx * mx + my * my < 9) return; // finger jitter is not movement
+        press.x = pt.x;
+        press.y = pt.y;
+        press.lastMove = clock; // any real movement restarts the still-hold timer
+        if (!press.moved) {
+            var dx = pt.x - press.sx;
+            var dy = pt.y - press.sy;
+            if (dx * dx + dy * dy > 120) {
+                press.moved = true;
+                press.emitter.expires = Math.min(press.emitter.expires, clock);
+            }
+        }
+        if (press.moved && clock - press.lastTrail > 0.045) {
+            emitOne(pt);
+            emitOne(pt);
+            press.lastTrail = clock;
+        }
+    }, { passive: true });
+
+    function endPointer(event) {
+        for (var i = emitters.length - 1; i >= 0; i--) {
+            if (emitters[i].pointerId === event.pointerId) {
+                emitters[i].expires = Math.min(emitters[i].expires, clock + 0.7);
+            }
+        }
+        if (press && press.id === event.pointerId) press = null;
+    }
+    window.addEventListener('pointerup', endPointer);
+    window.addEventListener('pointercancel', endPointer);
+
+    document.addEventListener('visibilitychange', function () {
+        window.cancelAnimationFrame(raf);
+        if (!document.hidden) { last = 0; raf = window.requestAnimationFrame(frame); }
+    });
+
+    window.addEventListener('resize', function () {
+        resize();
+        step(0);
+        keepLooseOnScreen();
+    });
+
+
+    // ---------- dodge screens ----------
+    var qsEl = document.getElementById('qs');
+    var qsText = document.getElementById('qsText');
+    var qsInput = document.getElementById('qsInput');
+    var hintEl = document.getElementById('qsHint');
+    var letterEl = document.getElementById('letter');
+    var markEl = document.querySelector('.mark');
+    var lastJumpAt = -1;
+
+    function rectIn(el) {
+        var r = el.getBoundingClientRect();
+        var s = stage.getBoundingClientRect();
+        return { x: r.left - s.left, y: r.top - s.top, w: r.width, h: r.height };
+    }
+    function hits(a, b, pad) {
+        return !(a.x + a.w + pad <= b.x || b.x + b.w + pad <= a.x || a.y + a.h + pad <= b.y || b.y + b.h + pad <= a.y);
+    }
+    function distToRect(pt, r) {
+        var dx = Math.max(r.x - pt.x, 0, pt.x - (r.x + r.w));
+        var dy = Math.max(r.y - pt.y, 0, pt.y - (r.y + r.h));
+        return Math.sqrt(dx * dx + dy * dy);
+    }
+
+    function mkScreen(id, onYes) {
+        var el = document.getElementById(id);
+        return {
+            key: id,
+            el: el,
+            q: el.querySelector('.q'),
+            yes: el.querySelector('.btn.yes'),
+            no: el.querySelector('.btn.no'),
+            slot: el.querySelector('.slot'),
+            loose: false,
+            pos: { x: 0, y: 0 },
+            onYes: onYes
+        };
+    }
+
+    var scrA = mkScreen('ask', function () {
+        stage.dataset.screen = 'qs';
+        qsEl.setAttribute('aria-hidden', 'false');
+        window.setTimeout(function () { try { qsInput.focus(); } catch (e) {} }, 650);
+    });
+    var scrB = mkScreen('ask2', function () {
+        stage.dataset.screen = 'msg';
+        msgEl.setAttribute('aria-hidden', 'false');
+    });
+
+    var msgEl = document.getElementById('msg');
+    var msgBtn = document.getElementById('msgBtn');
+    msgBtn.addEventListener('pointerdown', function (event) { event.stopPropagation(); });
+    msgBtn.addEventListener('click', function (event) {
+        event.stopPropagation();
+        if (stage.dataset.screen !== 'msg') return;
+        var r = rectIn(msgBtn);
+        var pt = { x: r.x + r.w / 2, y: r.y + r.h / 2 };
+        for (var i = 0; i < 16; i++) emitOne(pt);
+        if (press) press = null;
+        stage.dataset.screen = 'letter';
+        letterEl.setAttribute('aria-hidden', 'false');
+    });
+
+    function curScr() {
+        var sc = stage.dataset.screen;
+        if (sc === 'ask') return scrA;
+        if (sc === 'ask2') return scrB;
+        return null;
+    }
+
+    // The escape button starts under the other one; the first dodge lifts it out of the
+    // column so it can travel anywhere on the page.
+    function goLoose(S) {
+        if (S.loose) return;
+        var r = rectIn(S.no);
+        S.pos.x = r.x;
+        S.pos.y = r.y;
+        S.slot.style.display = 'block';
+        S.slot.style.width = r.w + 'px';
+        S.slot.style.height = r.h + 'px';
+        S.no.style.width = r.w + 'px';
+        S.no.style.height = r.h + 'px';
+        S.no.style.transform = 'translate(' + r.x + 'px,' + r.y + 'px)';
+        S.no.classList.add('loose');
+        S.loose = true;
+    }
+
+    function moveNo(S, x, y) {
+        S.pos.x = x;
+        S.pos.y = y;
+        S.no.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+    }
+
+    // Picks a fresh spot: inside the screen, clear of the question, the other button and the
+    // 12/12 mark, far from where it was, and far from the pointer that is chasing it.
+    function dodge(S, pointer, throttle) {
+        if (stage.dataset.screen !== S.key) return;
+        if (throttle && clock - lastJumpAt < throttle) return;
+        lastJumpAt = clock;
+        goLoose(S);
+        var s = stage.getBoundingClientRect();
+        var w = S.no.offsetWidth || 150;
+        var h = S.no.offsetHeight || 46;
+        var avoid = [rectIn(S.yes), rectIn(S.q), rectIn(markEl)];
+        var here = { x: S.pos.x + w / 2, y: S.pos.y + h / 2 };
+        var tries = [
+            { pad: 12, clear: 12, moved: 110, away: 130 },
+            { pad: 12, clear: 8, moved: 80, away: 95 },
+            { pad: 8, clear: 4, moved: 45, away: 60 },
+            { pad: 6, clear: 0, moved: 24, away: 0 }
+        ];
+        var spot = null, t, i, j, ok, x, y, cand, pool, cx, cy;
+
+        for (t = 0; t < tries.length && !spot; t++) {
+            pool = [];
+            var lim = tries[t];
+            var maxX = Math.max(lim.pad, s.width - w - lim.pad);
+            var maxY = Math.max(lim.pad, s.height - h - lim.pad);
+            for (i = 0; i < 120; i++) {
+                x = lim.pad + Math.random() * Math.max(1, maxX - lim.pad);
+                y = lim.pad + Math.random() * Math.max(1, maxY - lim.pad);
+                cand = { x: x, y: y, w: w, h: h };
+                ok = true;
+                for (j = 0; j < avoid.length; j++) {
+                    if (hits(cand, avoid[j], lim.clear)) { ok = false; break; }
+                }
+                if (!ok) continue;
+                cx = x + w / 2;
+                cy = y + h / 2;
+                if (Math.sqrt((cx - here.x) * (cx - here.x) + (cy - here.y) * (cy - here.y)) < lim.moved) continue;
+                if (pointer && Math.sqrt((cx - pointer.x) * (cx - pointer.x) + (cy - pointer.y) * (cy - pointer.y)) < lim.away) continue;
+                pool.push(cand);
+            }
+            if (pool.length) spot = pool[Math.floor(Math.random() * pool.length)];
+        }
+        if (spot) moveNo(S, spot.x, spot.y);
+    }
+
+    function wire(S) {
+        S.no.addEventListener('pointerdown', function (event) {
+            event.preventDefault();
+            event.stopPropagation();
+            dodge(S, point(event), 0);
+        });
+        S.no.addEventListener('click', function (event) { event.stopPropagation(); event.preventDefault(); });
+        S.no.addEventListener('contextmenu', function (event) { event.preventDefault(); });
+
+        S.yes.addEventListener('pointerdown', function (event) { event.stopPropagation(); });
+        S.yes.addEventListener('click', function (event) {
+            event.stopPropagation();
+            if (stage.dataset.screen !== S.key) return;
+            var r = rectIn(S.yes);
+            var pt = { x: r.x + r.w / 2, y: r.y + r.h / 2 };
+            for (var i = 0; i < 12; i++) emitOne(pt);
+            if (press) press = null;
+            S.onYes();
+        });
+    }
+    wire(scrA);
+    wire(scrB);
+
+    // keep any escaped button inside the screen after a resize
+    function keepLooseOnScreen() {
+        var list = [scrA, scrB], k, S, s2, w2, h2;
+        for (k = 0; k < list.length; k++) {
+            S = list[k];
+            if (!S.loose) continue;
+            s2 = stage.getBoundingClientRect();
+            w2 = S.no.offsetWidth;
+            h2 = S.no.offsetHeight;
+            moveNo(S, Math.min(S.pos.x, Math.max(8, s2.width - w2 - 8)), Math.min(S.pos.y, Math.max(8, s2.height - h2 - 8)));
+        }
+    }
+
+    // on desktop it also slips away as the cursor gets close
+    window.addEventListener('pointermove', function (event) {
+        if (event.pointerType && event.pointerType !== 'mouse') return;
+        var S = curScr();
+        if (!S) return;
+        if (clock - lastJumpAt < 0.3) return;
+        var r = S.loose ? { x: S.pos.x, y: S.pos.y, w: S.no.offsetWidth, h: S.no.offsetHeight } : rectIn(S.no);
+        var pt = point(event);
+        if (distToRect(pt, r) < 62) dodge(S, pt, 0.3);
+    }, { passive: true });
+
+    // ---------- name screen ----------
+    // Each step: q = the question, ok = accepted startsWith prefixes (normalized).
+    var STEPS = [
+        { q: 'ايه أكتر اسم بحب أقولهولك؟', ok: ['\u0633\u0645\u0633\u0645'] },
+        { q: 'ايه أكتر اسم بحب تقوليهولي؟', ok: ['\u0628\u0627\u0628\u0627', '\u0628\u0627\u0628\u064A'] },
+        { q: 'ايه أكتر اسم بتحبي أقولهولك؟', ok: ['\u0645\u0627\u0645\u0627', '\u0645\u0627\u0645\u064A'] }
+    ];
+    var stepIndex = 0;
+
+    function normName(v) {
+        var t = (v || '')
+            .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '')
+            .replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627')
+            .replace(/\u0649/g, '\u064A')
+            .replace(/\u0629/g, '\u0647')
+            .replace(/\u0624/g, '\u0648')
+            .replace(/\u0626/g, '\u064A')
+            .replace(/[\u061F?!.,\u060C;:\u061B"'\u2018\u2019\u201C\u201D]/g, '')
+            .replace(/\s+/g, '');
+        // drop a vocative prefix: يا / ي
+        t = t.replace(/^\u064A\u0627(?=[\u0633\u0628])/, '').replace(/^\u064A(?=[\u0633\u0628])/, '');
+        return t;
+    }
+
+    function renderStep() {
+        qsText.textContent = STEPS[stepIndex].q;
+        qsInput.value = '';
+        qsInput.placeholder = 'اكتبيه هنا';
+    }
+
+    function showHint(msg) {
+        hintEl.textContent = msg;
+        qsEl.classList.remove('shake');
+        void qsEl.offsetWidth;
+        qsEl.classList.add('shake');
+        hintEl.classList.add('show');
+        window.clearTimeout(showHint.t);
+        showHint.t = window.setTimeout(function () { hintEl.classList.remove('show'); }, 1900);
+    }
+
+    function checkAnswer() {
+        if (stage.dataset.screen !== 'qs') return;
+        var v = normName(qsInput.value);
+        if (!v) { qsInput.focus(); return; }
+        var ok = STEPS[stepIndex].ok;
+        var hit = (ok === null);   // null = any answer goes through
+        if (!hit) {
+            for (var i = 0; i < ok.length; i++) {
+                if (v.indexOf(ok[i]) === 0) { hit = true; break; }
+            }
+        }
+        if (!hit) { showHint('لأ مش ده، جرب تاني'); return; }
+
+        var r = rectIn(qsInput);
+        var pt = { x: r.x + r.w / 2, y: r.y + r.h / 2 };
+        for (var j = 0; j < 22; j++) emitOne(pt);
+        hintEl.classList.remove('show');
+
+        if (stepIndex < STEPS.length - 1) {
+            qsEl.classList.add('swap');
+            qsInput.blur();
+            window.setTimeout(function () {
+                stepIndex += 1;
+                renderStep();
+                qsEl.classList.remove('swap');
+                window.setTimeout(function () { try { qsInput.focus(); } catch (e) {} }, 320);
+            }, 340);
+            return;
+        }
+
+        stage.dataset.screen = 'ask2';
+        document.getElementById('ask2').setAttribute('aria-hidden', 'false');
+        qsInput.blur();
+    }
+
+    qsInput.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+    qsInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); checkAnswer(); }
+    });
+    qsInput.addEventListener('input', function () { hintEl.classList.remove('show'); });
+
+    renderStep();
+    resize();
+    step(0);
+    raf = window.requestAnimationFrame(frame);
+}());
+</script>
+</body>
+</html>
